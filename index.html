@@ -107,6 +107,19 @@
   }
 
 
+
+  /* ===== Vùng 3: Kế hoạch sửa chữa, bảo dưỡng (đọc từ file Word) ===== */
+  .kqbox.c5{--c:#0891b2}
+  #scSubtitle{color:#dc2626;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif}
+  .sc-item{border:1px solid var(--line);border-left:3px solid var(--c,#0891b2);border-radius:8px;padding:10px 12px;margin:8px 0;background:#fafbff}
+  .sc-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+  .sc-day{font-size:12px;font-weight:700;color:#0e7490;background:#ecfeff;border:1px solid #a5f3fc;border-radius:999px;padding:2px 9px}
+  .sc-day.last{color:#b91c1c;background:#fef2f2;border-color:#fecaca}
+  .sc-row{display:flex;gap:8px;margin:4px 0;font-size:13px;line-height:1.5}
+  .sc-row > b{flex:0 0 150px;color:#374151}
+  .sc-val{flex:1;white-space:pre-line}
+  @media(max-width:700px){.sc-row{flex-direction:column;gap:2px}.sc-row > b{flex:none}}
+
 </style>
 </head>
 <body>
@@ -147,6 +160,13 @@
       <span class="desc" id="kqStatus">Đang tải…</span>
     </div>
     <div class="kqlist" id="kqList"></div>
+  </section>
+
+  <!-- ===== Vùng 3: kế hoạch sửa chữa, bảo dưỡng (file Word) ===== -->
+  <section class="block">
+    <div class="resultTitle" id="scSubtitle" style="justify-content:center;text-align:center;background:#fff;padding:14px 24px;border-radius:8px">KẾ HOẠCH SỬA CHỮA, BẢO DƯỠNG LƯỚI ĐIỆN</div>
+    <div class="block-head"><span class="desc" id="scStatus"></span></div>
+    <div class="kqlist" id="scList"></div>
   </section>
 </main>
 
@@ -516,6 +536,220 @@ async function loadKQ(){
 renderKQ();
 loadKQ();
 
+
+/* ================= VÙNG 3: KẾ HOẠCH SỬA CHỮA, BẢO DƯỠNG (đọc phuongthuc.docx) ================= */
+const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+let SC = { title:"", file:"", items:[] };
+
+function setScStatus(t, err){ const s=$("scStatus"); s.textContent=t||""; s.style.color = err ? "#dc2626" : ""; s.style.whiteSpace = err ? "pre-line" : ""; }
+
+/* Đọc word/document.xml trong file .docx (zip) – không cần thư viện ngoài */
+async function readDocxXml(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1;
+  for(let i=u8.length-22; i>=Math.max(0,u8.length-65557); i--){ if(dv.getUint32(i,true)===0x06054b50){ e=i; break; } }
+  if(e<0) throw new Error("File không phải là file Word (.docx) hợp lệ");
+  const cnt = dv.getUint16(e+10,true); let p = dv.getUint32(e+16,true);
+  for(let k=0;k<cnt;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true);
+    const nlen=dv.getUint16(p+28,true), xlen=dv.getUint16(p+30,true), clen=dv.getUint16(p+32,true), lho=dv.getUint32(p+42,true);
+    const name = new TextDecoder().decode(u8.subarray(p+46,p+46+nlen));
+    if(name==="word/document.xml"){
+      const start = lho + 30 + dv.getUint16(lho+26,true) + dv.getUint16(lho+28,true);
+      const data = u8.subarray(start, start+csize);
+      if(method===0) return new TextDecoder().decode(data);
+      if(method===8){
+        if(typeof DecompressionStream==="undefined") throw new Error("Trình duyệt quá cũ, hãy dùng Chrome/Edge bản mới");
+        const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+        return new TextDecoder().decode(out);
+      }
+      throw new Error("Kiểu nén của file Word không được hỗ trợ");
+    }
+    p += 46 + nlen + xlen + clen;
+  }
+  throw new Error("Không tìm thấy nội dung văn bản trong file Word");
+}
+
+function wParaText(p){
+  let s="";
+  const walk = n => { for(const c of n.childNodes){
+    if(c.nodeType!==1) continue;
+    const ln=c.localName;
+    if(ln==="t") s+=c.textContent;
+    else if(ln==="tab") s+=" ";
+    else if(ln==="br"||ln==="cr") s+="\n";
+    else walk(c);
+  } };
+  walk(p); return s;
+}
+
+/* XML -> { paras:[...], tables:[ [ [ô,ô,...], ... ], ... ] } */
+function docxToRows(xml){
+  const doc = new DOMParser().parseFromString(xml,"application/xml");
+  if(doc.getElementsByTagName("parsererror").length) throw new Error("Không đọc được nội dung file Word");
+  const body = doc.getElementsByTagNameNS(W_NS,"body")[0];
+  if(!body) throw new Error("Không đọc được nội dung file Word");
+  const paras=[], tables=[];
+  for(const n of body.children){
+    if(n.localName==="p") paras.push(wParaText(n).replace(/\s+/g," ").trim());
+    else if(n.localName==="tbl"){
+      const rows=[];
+      for(const tr of n.children){
+        if(tr.localName!=="tr") continue;
+        const cells=[];
+        for(const tc of tr.children){
+          if(tc.localName!=="tc") continue;
+          const lines=[];
+          for(const p of tc.children) if(p.localName==="p") lines.push(wParaText(p));
+          cells.push(lines.join("\n"));
+          const gs = tc.getElementsByTagNameNS(W_NS,"gridSpan")[0];
+          const span = gs ? (+gs.getAttributeNS(W_NS,"val")||1) : 1;
+          for(let i=1;i<span;i++) cells.push("");
+        }
+        rows.push(cells);
+      }
+      tables.push(rows);
+    }
+  }
+  return { paras, tables };
+}
+
+/* Bảng -> danh sách công tác; mỗi công tác có khoảng ngày s..e (ISO) */
+function scParse({paras, tables}, fallbackYear){
+  const normAll = norm(paras.join(" "));
+  let year = +((normAll.match(/tuan\s*\d+\s*[\/.\-]\s*(\d{4})/)||normAll.match(/nam\s*(\d{4})/)||[])[1]) || fallbackYear;
+  let title="";
+  for(const p of paras){
+    const n = norm(p);
+    if(n.includes("sua chua") && n.includes("tuan")){
+      title = p.normalize("NFC").replace(/^\s*V[ềe]\s+vi[ệe]c\s+/i,"").trim().toUpperCase(); break;
+    }
+  }
+  const def = { ngay:0, tt:1, pv:3, tg:4, dv:8 };
+  let col = null;
+  const items=[]; let last=null;
+  for(const tb of tables) for(const row of tb){
+    const h = row.map(x=>norm(x).replace(/\s+/g," "));
+    if(h.includes("tt") && h.includes("ngay")){
+      col = {
+        ngay:h.indexOf("ngay"), tt:h.indexOf("tt"),
+        pv:h.findIndex(x=>x.startsWith("pham vi cong tac")),
+        tg:h.findIndex(x=>x.startsWith("thoi gian") && x.includes("cat dien")),
+        dv:h.findIndex(x=>x.startsWith("don vi"))
+      };
+      for(const k in col) if(col[k]<0) col[k]=def[k];
+      continue;
+    }
+    const c = col || def;
+    const g = k => String(row[c[k]]??"");
+    const tt = (g("tt").match(/^\s*(\d+)/)||[])[1];
+    if(tt){
+      last = { tt:+tt, dateRaw:g("ngay"), pv:g("pv"), tg:g("tg"), dv:g("dv") };
+      items.push(last);
+    } else if(last && row.some(x=>String(x).trim())){
+      /* hàng nối tiếp do bảng bị ngắt trang */
+      for(const k of ["pv","tg","dv"]) if(g(k).trim()) last[k] += "\n" + g(k);
+    }
+  }
+  const out=[]; let skipped=0, prevRaw="";
+  for(const it of items){
+    let raw = it.dateRaw; if(!raw.trim()) raw = prevRaw; prevRaw = raw;
+    const ds = [...raw.matchAll(/(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{4}))?/g)];
+    if(!ds.length){ skipped++; continue; }
+    const a=ds[0], b=ds[ds.length-1];
+    const sy = +a[3] || year;
+    const s = new Date(sy, +a[2]-1, +a[1]);
+    let ey = +b[3] || year;
+    let e = new Date(ey, +b[2]-1, +b[1]);
+    if(e < s && !b[3]) e = new Date(ey+1, +b[2]-1, +b[1]);
+    out.push({ tt:it.tt, s:toISO(s), e:toISO(e), pv:it.pv, tg:it.tg, dv:it.dv });
+  }
+  out.sort((x,y)=>x.tt-y.tt);
+  return { title, items:out, skipped };
+}
+
+function isoToDate(iso){ const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d); }
+const fmtDM = iso => { const d=isoToDate(iso); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}`; };
+const fmtDMY = d => `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+
+function scUnits(s){
+  const tags=[];
+  String(s||"").split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()).filter(Boolean).forEach(l=>{
+    const parts = l.split(" ");
+    if(parts.length>1 && parts.every(x=>/^[A-ZĐ]+\d*$/.test(x))) tags.push(...parts); else tags.push(l);
+  });
+  return [...new Set(tags)];
+}
+const scTime = s => String(s||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join(" ")
+  .replace(/(^|\s)(\d{1,2}\/\d{1,2})\)/g,"$1($2)").replace(/\s+/g," ");
+
+function renderSC(){
+  const list = $("scList"); list.innerHTML="";
+  $("scSubtitle").textContent = SC.title ? ("KẾ HOẠCH " + SC.title) : "KẾ HOẠCH SỬA CHỮA, BẢO DƯỠNG LƯỚI ĐIỆN";
+  if(!SC.items.length){
+    list.innerHTML = `<div class="empty">Chưa có dữ liệu kế hoạch sửa chữa, bảo dưỡng lưới điện.</div>`;
+    return;
+  }
+  const d = selectedDate();
+  const minS = SC.items.reduce((a,x)=>x.s<a?x.s:a, SC.items[0].s);
+  const maxE = SC.items.reduce((a,x)=>x.e>a?x.e:a, SC.items[0].e);
+  const range = `${fmtDM(minS)} – ${fmtDM(maxE)}`;
+  let body="", count=0, head;
+  if(!d){
+    head = "Chọn một ngày để xem công tác";
+    body = `<div class="empty">Hãy chọn ngày ở ô “CHỌN NGÀY” phía trên.</div>`;
+  } else {
+    const iso = toISO(d);
+    const items = SC.items.filter(x=>x.s<=iso && iso<=x.e);
+    count = items.length;
+    head = `Công tác sửa chữa, bảo dưỡng ngày ${fmtDMY(d)}:`;
+    body = items.length ? items.map(it=>{
+      const n = Math.round((isoToDate(it.e)-isoToDate(it.s))/864e5)+1;
+      const k = Math.round((d-isoToDate(it.s))/864e5)+1;
+      const dateLbl = n>1 ? `${WD[isoToDate(it.s).getDay()]} ${fmtDM(it.s)} → ${WD[isoToDate(it.e).getDay()]} ${fmtDM(it.e)}` : `${WD[isoToDate(it.s).getDay()]} ${fmtDM(it.s)}`;
+      const dayBadge = n>1 ? `<span class="sc-day${k===n?" last":""}">Ngày ${k}/${n}${k===n?" · ngày cuối":""}</span>` : "";
+      const units = scUnits(it.dv).map(u=>`<span class="tag">${esc(u)}</span>`).join("") || "–";
+      return `<div class="sc-item">
+        <div class="sc-top"><span class="tag">📅 ${esc(dateLbl)}</span>${dayBadge}</div>
+        <div class="sc-row"><b>Phạm vi công tác:</b><div class="sc-val">${esc(tidy(it.pv)) || "–"}</div></div>
+        <div class="sc-row"><b>Thời gian cắt điện:</b><div class="sc-val">⏱ ${esc(scTime(it.tg)) || "–"}</div></div>
+        <div class="sc-row"><b>Đơn vị liên quan:</b><div class="sc-val">${units}</div></div>
+      </div>`;
+    }).join("") : `<div class="empty">Không có công tác nào trong ngày này${(iso<minS||iso>maxE)?` (kế hoạch chỉ có từ ${range})`:""}.</div>`;
+  }
+  const box = document.createElement("div");
+  box.className = "kqbox c5";
+  box.innerHTML = `<h3>${head}<span class="cnt">${d?count+" công tác":""}</span></h3>${body}`;
+  list.appendChild(box);
+}
+
+function scStatusOk(){
+  setScStatus(`Đã nạp: ${SC.file||"file Word"} • ${SC.items.length} công tác (${fmtDM(SC.items.reduce((a,x)=>x.s<a?x.s:a,SC.items[0].s))} – ${fmtDM(SC.items.reduce((a,x)=>x.e>a?x.e:a,SC.items[0].e))})`);
+}
+
+const SC_FILE = "phuongthuc.docx";   /* cùng thư mục với index.html */
+async function loadSC(){
+  setScStatus("Đang tải "+SC_FILE+"…");
+  try{
+    const res = await fetch(SC_FILE, { cache:"no-store" });
+    if(!res.ok) throw new Error("không tìm thấy file "+SC_FILE+" cùng thư mục (HTTP "+res.status+")");
+    const xml = await readDocxXml(await res.arrayBuffer());
+    const r = scParse(docxToRows(xml), new Date().getFullYear());
+    if(!r.items.length) throw new Error("không thấy bảng kế hoạch (cần các cột: Ngày, TT, Phạm vi công tác, Thời gian cắt điện, Đơn vị liên quan)");
+    SC = { title:r.title, file:SC_FILE, items:r.items };
+    renderSC(); scStatusOk();
+    if(r.skipped) setScStatus($("scStatus").textContent + ` • bỏ qua ${r.skipped} dòng không có ngày`);
+  }catch(err){
+    SC = { title:"", file:"", items:[] }; renderSC();
+    const local = location.protocol==="file:";
+    setScStatus("Không đọc được "+SC_FILE+": "+err.message + (local ? "\nTrình duyệt chặn trang đọc file cục bộ khi mở bằng đúng đường dẫn file:// (bấm đúp). Hãy mở trang qua máy chủ web (http://…) đặt cùng thư mục với file "+SC_FILE+"." : ""), true);
+  }
+}
+["change","input"].forEach(t=>$("dateInput").addEventListener(t, renderSC));
+
+renderSC();
+loadSC();
 </script>
 </body>
 </html>
