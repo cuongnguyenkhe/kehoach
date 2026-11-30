@@ -186,7 +186,7 @@ const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,""
 const pad = n => String(n).padStart(2,"0");
 const toISO = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const fmtVN = d => `${WD[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
-function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function esc(s){ return String(s).replace(/÷/g,"-").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function setStatus(t, err){ const s=$("status"); s.textContent=t||""; s.className = err?"err":""; }
 
 function parseSheetUrl(u){
@@ -464,7 +464,7 @@ function tidy(s){
 }
 const flat = s => String(s||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join(", ");
 
-const fixKQTitle = t => String(t||"").normalize("NFC").replace(/K[ẾE]T\s*QU[ẢA]/i,"KẾ HOẠCH");
+const fixKQTitle = t => String(t||"").replace(/÷/g,"-").normalize("NFC").replace(/K[ẾE]T\s*QU[ẢA]/i,"KẾ HOẠCH");
 function renderKQ(){
   $("kqSubtitle").textContent = fixKQTitle(KQ.title) || "KẾ HOẠCH VẬN HÀNH LƯỚI ĐIỆN";
   /* Ngày lấy từ tiêu đề sheet (hoặc ngày của công tác đầu tiên) */
