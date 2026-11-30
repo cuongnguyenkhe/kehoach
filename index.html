@@ -724,9 +724,7 @@ function renderSC(){
   list.appendChild(box);
 }
 
-function scStatusOk(){
-  setScStatus(`Đã nạp: ${SC.file||"file Word"} • ${SC.items.length} công tác (${fmtDM(SC.items.reduce((a,x)=>x.s<a?x.s:a,SC.items[0].s))} – ${fmtDM(SC.items.reduce((a,x)=>x.e>a?x.e:a,SC.items[0].e))})`);
-}
+function scStatusOk(){ setScStatus(""); }
 
 const SC_FILE = "phuongthuc.docx";   /* cùng thư mục với index.html */
 async function loadSC(){
@@ -739,7 +737,7 @@ async function loadSC(){
     if(!r.items.length) throw new Error("không thấy bảng kế hoạch (cần các cột: Ngày, TT, Phạm vi công tác, Thời gian cắt điện, Đơn vị liên quan)");
     SC = { title:r.title, file:SC_FILE, items:r.items };
     renderSC(); scStatusOk();
-    if(r.skipped) setScStatus($("scStatus").textContent + ` • bỏ qua ${r.skipped} dòng không có ngày`);
+    if(r.skipped) setScStatus(`Bỏ qua ${r.skipped} dòng không có ngày`);
   }catch(err){
     SC = { title:"", file:"", items:[] }; renderSC();
     const local = location.protocol==="file:";
