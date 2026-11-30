@@ -682,16 +682,9 @@ function scUnits(s){
   });
   return [...new Set(tags)];
 }
-/* Nội dung công việc: nối các dòng bị ngắt cứng; xuống dòng ở gạch đầu dòng, dòng ngăn cách, hoặc sau dòng kết thúc bằng dấu ":" */
+/* Nội dung công việc: giữ nguyên các dòng/đoạn như trong file Word (chỉ cắt khoảng trắng thừa đầu/cuối dòng) */
 function scContent(s){
-  const out=[]; const isSepL = l => /^[-–—_=\s]{3,}$/.test(l);
-  String(s||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
-    const prev = out[out.length-1];
-    const isBullet = /^['‘’]?\s*[-–•+*]\s*\S/.test(l) && !isSepL(l);
-    if(!out.length || isSepL(l) || isBullet || isSepL(prev) || /:$/.test(prev)) out.push(l);
-    else out[out.length-1] += " " + l;
-  });
-  return out.join("\n");
+  return String(s||"").split(/\r?\n/).map(l=>l.trim()).join("\n").replace(/^\n+|\n+$/g,"");
 }
 const scTime = s => String(s||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join(" ")
   .replace(/(^|\s)(\d{1,2}\/\d{1,2})\)/g,"$1($2)").replace(/\s+/g," ");
