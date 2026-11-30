@@ -164,7 +164,7 @@
 
   <!-- ===== Vùng 3: kế hoạch sửa chữa, bảo dưỡng (file Word) ===== -->
   <section class="block">
-    <div class="resultTitle" id="scSubtitle" style="justify-content:center;text-align:center;background:#fff;padding:14px 24px;border-radius:8px">KẾ HOẠCH SỬA CHỮA, BẢO DƯỠNG LƯỚI ĐIỆN</div>
+    <div class="resultTitle" id="scSubtitle" style="justify-content:center;text-align:center;background:#fff;padding:14px 24px;border-radius:8px">PHƯƠNG THỨC</div>
     <div class="block-head"><span class="desc" id="scStatus"></span></div>
     <div class="kqlist" id="scList"></div>
   </section>
@@ -304,7 +304,7 @@ async function loadFromGoogle(){
     try{
       const rows = await fn();
       const d = buildData(rows);
-      if(d.tba.length){ DATA = d; setStatus(`Cập nhật mới nhất lúc: ${new Date().toLocaleTimeString("vi-VN")} ngày ${new Date().toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric"})}`); render(); return; }
+      if(d.tba.length){ DATA = d; setStatus(""); render(); return; }
       errs.push(`${name}: đọc được ${rows.length} dòng nhưng không thấy dòng Tháng/Ngày/Đêm`);
     }catch(e){ errs.push(`${name}: ${e.message}`); }
   }
@@ -686,7 +686,7 @@ const scTime = s => String(s||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean
 
 function renderSC(){
   const list = $("scList"); list.innerHTML="";
-  $("scSubtitle").textContent = SC.title ? ("KẾ HOẠCH " + SC.title) : "KẾ HOẠCH SỬA CHỮA, BẢO DƯỠNG LƯỚI ĐIỆN";
+  $("scSubtitle").textContent = "PHƯƠNG THỨC";
   if(!SC.items.length){
     list.innerHTML = `<div class="empty">Chưa có dữ liệu kế hoạch sửa chữa, bảo dưỡng lưới điện.</div>`;
     return;
