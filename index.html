@@ -106,12 +106,6 @@
     main{padding:14px 16px 30px}
   }
 
-  /* ===== Thanh nút nổi: toàn màn hình + cuộn lên ===== */
-  .fabbar{position:fixed;right:16px;bottom:12px;left:auto;transform:none;z-index:50;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:96vw}
-  .fabbar button{display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:#fff;color:#1f2937;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;font-family:Arial,Helvetica,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.22);line-height:1.2}
-  .fabbar button:hover{background:#eef2ff;color:var(--accent)}
-  body{padding-bottom:56px}
-  @media print{.fabbar{display:none}}
 
 </style>
 </head>
@@ -156,9 +150,6 @@
   </section>
 </main>
 
-<div class="fabbar" id="fabbar">
-  <button type="button" id="btnAutoScroll">▶ <span id="btnAutoScrollText">Tự động chạy</span></button>
-</div>
 </div><!-- /#page -->
 
 <script>
@@ -525,46 +516,6 @@ async function loadKQ(){
 renderKQ();
 loadKQ();
 
-/* ===== Nút: Tự động cuộn ===== */
-(function(){
-  /* Tự động cuộn kiểu marquee: chạy chậm, tới cuối thì nghỉ rồi quay về đầu và lặp lại liên tục cho đến khi bấm "Dừng cuộn" */
-  const SPEED = 10;        /* px mỗi giây — chỉnh số này để nhanh/chậm */
-  const HOLD  = 5000;      /* ms dừng ở cuối / đầu trang trước khi lặp */
-  const btnAs = $("btnAutoScroll"), asTxt = $("btnAutoScrollText");
-  let running = false, raf = 0, last = 0, pos = 0, holdUntil = 0, phase = "scroll";
-  const getY = () => window.scrollY;
-  const setY = y => window.scrollTo(0, y);
-  const maxY = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-  function tick(t){
-    if(!running) return;
-    if(t < holdUntil){ last = t; raf = requestAnimationFrame(tick); return; }
-    if(phase === "end"){            /* hết thời gian nghỉ ở cuối -> về đầu trang */
-      pos = 0; setY(0); phase = "scroll"; holdUntil = t + HOLD; last = t;
-      raf = requestAnimationFrame(tick); return;
-    }
-    const dt = Math.min(100, t - (last || t)); last = t;
-    pos += SPEED * dt / 1000;
-    if(pos >= maxY()){
-      pos = maxY(); setY(pos);
-      phase = "end"; holdUntil = t + HOLD;
-    } else {
-      setY(pos);
-    }
-    raf = requestAnimationFrame(tick);
-  }
-  function startAuto(){
-    if(running) return;
-    running = true; pos = getY(); last = 0; holdUntil = 0; phase = "scroll";
-    asTxt.textContent = "Dừng chạy"; btnAs.firstChild.textContent = "⏸ ";
-    raf = requestAnimationFrame(tick);
-  }
-  function stopAuto(){
-    if(!running) return;
-    running = false; cancelAnimationFrame(raf);
-    asTxt.textContent = "Tự động chạy"; btnAs.firstChild.textContent = "▶ ";
-  }
-  btnAs.addEventListener("click", () => running ? stopAuto() : startAuto());
-})();
 </script>
 </body>
 </html>
