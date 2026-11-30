@@ -692,7 +692,7 @@ const scTime = s => String(s||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean
 function renderSC(){
   const list = $("scList"); list.innerHTML="";
   const wk = (String(SC.title||"").normalize("NFC").match(/TU[ẦA]N\s*\d+\s*[\/.\-]\s*\d{4}/i)||[])[0];
-  $("scSubtitle").textContent = "PHƯƠNG THỨC" + (wk ? " " + wk.replace(/\s+/g," ").toUpperCase() : "");
+  $("scSubtitle").textContent = "KẾ HOẠCH PHƯƠNG THỨC SỬA CHỮA, BẢO DƯỠNG LƯỚI ĐIỆN" + (wk ? " " + wk.replace(/\s+/g," ").toUpperCase() : "");
   if(!SC.items.length){
     list.innerHTML = `<div class="empty">Chưa có dữ liệu kế hoạch sửa chữa, bảo dưỡng lưới điện.</div>`;
     return;
