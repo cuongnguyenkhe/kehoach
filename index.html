@@ -110,6 +110,8 @@
 
   /* ===== Vùng 3: Kế hoạch sửa chữa, bảo dưỡng (đọc từ file Word) ===== */
   .kqbox.c5{--c:#0891b2}
+  #scHead{font-size:14.5px;font-weight:700;color:#0891b2;display:inline-flex;align-items:center;gap:8px}
+  #scHead .cnt{color:#dc2626}
   #scSubtitle{color:#dc2626;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif}
   .sc-item{border:1px solid var(--line);border-left:3px solid var(--c,#0891b2);border-radius:8px;padding:10px 12px;margin:8px 0;background:#fafbff}
   .sc-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
@@ -156,7 +158,17 @@
   <!-- ===== Vùng 3: kế hoạch sửa chữa, bảo dưỡng (file Word) ===== -->
   <section class="block">
     <div class="resultTitle" id="scSubtitle" style="justify-content:center;text-align:center;background:#fff;padding:14px 24px;border-radius:8px">KẾ HOẠCH SỬA CHỮA, BẢO DƯỠNG LƯỚI ĐIỆN</div>
-    <div class="block-head"><span class="desc" id="scStatus"></span></div>
+    <div class="controlbar">
+      <div class="controlbar-inner">
+        <div class="field" style="max-width:170px">
+          CHỌN NGÀY
+          <input type="date" id="scDate">
+        </div>
+        <button class="primary" id="scSearch" type="button">Tìm kiếm</button>
+        <span id="scHead" style="align-self:center"></span>
+        <span class="desc" id="scStatus" style="align-self:center"></span>
+      </div>
+    </div>
     <div class="kqlist" id="scList"></div>
   </section>
 
@@ -691,21 +703,21 @@ const scTime = s => String(s||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean
   .replace(/(^|\s)(\d{1,2}\/\d{1,2})\)/g,"$1($2)").replace(/\s+/g," ");
 
 function renderSC(){
-  const list = $("scList"); list.innerHTML="";
+  const list = $("scList"); list.innerHTML=""; $("scHead").innerHTML="";
   const wk = (String(SC.title||"").normalize("NFC").match(/TU[ẦA]N\s*\d+\s*[\/.\-]\s*\d{4}/i)||[])[0];
   $("scSubtitle").textContent = "KẾ HOẠCH SỬA CHỮA, BẢO DƯỠNG LƯỚI ĐIỆN" + (wk ? " " + wk.replace(/\s+/g," ").toUpperCase() : "");
   if(!SC.items.length){
     list.innerHTML = `<div class="empty">Chưa có dữ liệu kế hoạch sửa chữa, bảo dưỡng lưới điện.</div>`;
     return;
   }
-  const d = selectedDate();
+  const d = scSelectedDate();
   const minS = SC.items.reduce((a,x)=>x.s<a?x.s:a, SC.items[0].s);
   const maxE = SC.items.reduce((a,x)=>x.e>a?x.e:a, SC.items[0].e);
   const range = `${fmtDM(minS)} – ${fmtDM(maxE)}`;
   let body="", count=0, head;
   if(!d){
     head = "Chọn một ngày để xem công tác";
-    body = `<div class="empty">Hãy chọn ngày ở ô “CHỌN NGÀY” phía trên.</div>`;
+    body = `<div class="empty">Hãy chọn ngày ở ô “CHỌN NGÀY” rồi bấm Tìm kiếm.</div>`;
   } else {
     const iso = toISO(d);
     const items = SC.items.filter(x=>x.s<=iso && iso<=x.e);
@@ -728,7 +740,8 @@ function renderSC(){
   }
   const box = document.createElement("div");
   box.className = "kqbox c5";
-  box.innerHTML = `<h3>${head}<span class="cnt">${d?count+" công tác":""}</span></h3>${body}`;
+  $("scHead").innerHTML = `${head}<span class="cnt">${d?count+" công tác":""}</span>`;
+  box.innerHTML = body;
   list.appendChild(box);
 }
 
@@ -752,7 +765,14 @@ async function loadSC(){
     setScStatus("Không đọc được "+SC_FILE+": "+err.message + (local ? "\nTrình duyệt chặn trang đọc file cục bộ khi mở bằng đúng đường dẫn file:// (bấm đúp). Hãy mở trang qua máy chủ web (http://…) đặt cùng thư mục với file "+SC_FILE+"." : ""), true);
   }
 }
-["change","input"].forEach(t=>$("dateInput").addEventListener(t, renderSC));
+function scSelectedDate(){
+  const v = $("scDate").value; if(!v) return null;
+  const [y,m,d] = v.split("-").map(Number);
+  return new Date(y,m-1,d);
+}
+$("scDate").value = toISO(new Date());
+["change","input"].forEach(t=>$("scDate").addEventListener(t, renderSC));
+$("scSearch").addEventListener("click", renderSC);
 
 renderSC();
 loadSC();
