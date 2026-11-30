@@ -726,9 +726,9 @@ function renderSC(){
       return `<div class="sc-item">
         <div class="sc-top"><span class="tag">📅 ${esc(dateLbl)}</span>${dayBadge}</div>
         <div class="sc-row"><b>Phạm vi công tác:</b><div class="sc-val">${esc(tidy(it.pv)) || "–"}</div></div>
+        <div class="sc-row"><b>Nội dung công việc:</b><div class="sc-val">${esc(scContent(it.nd)) || "–"}</div></div>
         <div class="sc-row"><b>Thời gian cắt điện:</b><div class="sc-val">⏱ ${esc(scTime(it.tg)) || "–"}</div></div>
         <div class="sc-row"><b>Đơn vị liên quan:</b><div class="sc-val">${units}</div></div>
-        <div class="sc-row"><b>Nội dung công việc:</b><div class="sc-val">${esc(scContent(it.nd)) || "–"}</div></div>
       </div>`;
     }).join("") : `<div class="empty">Không có công tác nào trong ngày này${(iso<minS||iso>maxE)?` (kế hoạch chỉ có từ ${range})`:""}.</div>`;
   }
