@@ -111,11 +111,12 @@
   /* ===== Vùng 3: Kế hoạch sửa chữa, bảo dưỡng (đọc từ file Word) ===== */
   .kqbox > h3 .today{background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.3px}
   .kqbox.c5{--c:#0891b2}
-  .sc-bar{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:12px;background:#fff;padding:12px 24px;border-radius:8px}
+  .sc-bar{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:12px;background:#fff;padding:12px 24px;border-radius:8px}
   .sc-search button{white-space:nowrap}
   .sc-lbl{font-size:12px;font-weight:600;color:var(--text);text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
   .sc-search{display:flex;gap:8px;justify-content:flex-end;align-items:center}
-  @media(max-width:900px){.sc-bar{grid-template-columns:1fr}.sc-search{justify-content:center}}
+  .sc-spacer{min-width:330px}
+  @media(max-width:1250px){.sc-bar{grid-template-columns:1fr}.sc-spacer{display:none}.sc-search{justify-content:center}}
   #scSubtitle{justify-content:center;text-align:center;color:#dc2626;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif}
   .sc-item{border:1px solid var(--line);border-left:3px solid var(--c,#0891b2);border-radius:8px;padding:10px 12px;margin:8px 0;background:#fafbff}
   .sc-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
@@ -162,6 +163,7 @@
   <!-- ===== Vùng 3: kế hoạch sửa chữa, bảo dưỡng (file Word) ===== -->
   <section class="block">
     <div class="sc-bar">
+      <div class="sc-spacer"></div>
       <div class="resultTitle" id="scSubtitle">PHƯƠNG THỨC</div>
       <div class="sc-search">
         <label for="scDate" class="sc-lbl">CHỌN NGÀY</label>
