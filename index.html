@@ -147,14 +147,6 @@
         <button class="primary" id="loadBtn">Tìm kiếm</button>
       </div>
     </div>
-<div class="controlbar">
-  <div class="controlbar-inner">
-    <div class="field grow">
-      <span>Dữ liệu từ Link Google Sheet: <a class="openlink" id="openLink" href="#" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:normal;margin-left:6px">Mở trong tab mới ↗</a></span>
-      <input type="url" id="urlInput" readonly tabindex="-1" placeholder="https://docs.google.com/spreadsheets/d/…/edit?gid=…">
-    </div>
-  </div>
-</div>
     <div class="block-head">
       <h2 class="resultTitle" id="resultTitle"></h2>
       <span class="desc" id="status">Đang tải…</span>
@@ -305,10 +297,6 @@ async function loadFromGoogle(){
   const p = parseSheetUrl(DEFAULT_URL);
   if(!p){ setStatus("Link không hợp lệ. Hãy dán link Google Sheet dạng https://docs.google.com/spreadsheets/d/…", true); return; }
 
-  /* Link mở bảng gốc đúng tab theo gid */
-  const editUrl = `https://docs.google.com/spreadsheets/d/${p.id}/edit${p.gid?("?gid="+p.gid):""}`;
-  $("openLink").href = editUrl;
-
   setStatus("Đang tải từ Google Sheet…");
   const g = p.gid ? `&gid=${p.gid}` : "";
   const base = `https://docs.google.com/spreadsheets/d/${p.id}`;
@@ -379,7 +367,6 @@ function render(){
   }
 }
 
-$("urlInput").value = DEFAULT_URL;
 $("dateInput").value = toISO(new Date());
 $("dateInput").onchange = render;
 $("loadBtn").onclick = loadFromGoogle;
