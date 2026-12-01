@@ -26,8 +26,7 @@
   header p{margin:4px 0 0;opacity:1;font-size:16px;font-weight:700;color:var(--text)}
   @media(max-width:700px){ header h1{font-size:22px} .headwrap .unit{font-size:18px} }
 
-  #subtitle{background:#fff;padding:14px 24px;border-bottom:1px solid var(--line);border-radius:8px}
-  #subtitle:empty{display:none}
+  #subtitle{background:transparent;padding:0;border:0}
   #subtitle,#kqSubtitle{color:#dc2626;font-weight:700;font-size:16px;font-family:Arial,Helvetica,sans-serif}
 
   /* ===== Control bar (sticky) ===== */
@@ -139,18 +138,21 @@
 
 <main>
   <section class="block">
-    <div class="resultTitle" id="subtitle" style="justify-content:center;text-align:center"></div>
+    <div class="sc-bar">
+      <div class="sc-spacer"></div>
+      <div class="resultTitle" id="subtitle" style="justify-content:center;text-align:center"></div>
+      <div class="sc-search">
+        <label for="dateInput" class="sc-lbl">CHỌN NGÀY</label>
+        <input type="date" id="dateInput">
+        <button class="primary" id="loadBtn">Tìm kiếm</button>
+      </div>
+    </div>
 <div class="controlbar">
   <div class="controlbar-inner">
     <div class="field grow">
       <span>Dữ liệu từ Link Google Sheet: <a class="openlink" id="openLink" href="#" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:normal;margin-left:6px">Mở trong tab mới ↗</a></span>
       <input type="url" id="urlInput" readonly tabindex="-1" placeholder="https://docs.google.com/spreadsheets/d/…/edit?gid=…">
     </div>
-    <div class="field" style="max-width:170px">
-      CHỌN NGÀY
-      <input type="date" id="dateInput">
-    </div>
-    <button class="primary" id="loadBtn">Tìm kiếm</button>
   </div>
 </div>
     <div class="block-head">
