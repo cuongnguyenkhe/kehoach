@@ -337,8 +337,8 @@ function render(){
 
   const fmtNgay = d => `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
   $("resultTitle").innerHTML = d
-    ? `🔎 Kế hoạch kiểm tra TBA 110/220kV ngày ${fmtNgay(d)} ${isToday?'<span class="today">HÔM NAY</span>':''}`
-    : "🔎 Chọn một ngày để lọc";
+    ? `Kế hoạch kiểm tra TBA 110/220kV ngày ${fmtNgay(d)} ${isToday?'<span class="today">HÔM NAY</span>':''}`
+    : "Chọn một ngày để lọc";
 
   const sum = { thang:{}, ngay:{}, dem:{} };
   if(idx>=0){
