@@ -128,6 +128,7 @@
   .sc-day.last{color:#b91c1c;background:#fef2f2;border-color:#fecaca}
   .sc-row{display:flex;gap:8px;margin:4px 0;font-size:13px;line-height:1.5}
   .sc-row > b{flex:0 0 150px;color:#374151}
+  .sc-val.sc-note{color:#dc2626;font-weight:700}
   .sc-val{flex:1;white-space:pre-line}
   @media(max-width:700px){.sc-row{flex-direction:column;gap:2px}.sc-row > b{flex:none}}
 
@@ -638,7 +639,7 @@ function scParse({paras, tables}, fallbackYear){
       title = p.normalize("NFC").replace(/^\s*V[ềe]\s+vi[ệe]c\s+/i,"").trim().toUpperCase(); break;
     }
   }
-  const def = { ngay:0, tt:1, pv:3, tg:4, nd:7, dv:8 };
+  const def = { ngay:0, tt:1, pv:3, tg:4, nd:7, dv:8, gc:9 };
   let col = null;
   const items=[]; let last=null;
   for(const tb of tables) for(const row of tb){
@@ -649,7 +650,8 @@ function scParse({paras, tables}, fallbackYear){
         pv:h.findIndex(x=>x.startsWith("pham vi cong tac")),
         tg:h.findIndex(x=>x.startsWith("thoi gian") && x.includes("cat dien")),
         nd:h.findIndex(x=>x.startsWith("noi dung")),
-        dv:h.findIndex(x=>x.startsWith("don vi"))
+        dv:h.findIndex(x=>x.startsWith("don vi")),
+        gc:h.findIndex(x=>x.startsWith("ghi chu"))
       };
       for(const k in col) if(col[k]<0) col[k]=def[k];
       continue;
@@ -658,11 +660,11 @@ function scParse({paras, tables}, fallbackYear){
     const g = k => String(row[c[k]]??"");
     const tt = (g("tt").match(/^\s*(\d+)/)||[])[1];
     if(tt){
-      last = { tt:+tt, dateRaw:g("ngay"), pv:g("pv"), tg:g("tg"), nd:g("nd"), dv:g("dv") };
+      last = { tt:+tt, dateRaw:g("ngay"), pv:g("pv"), tg:g("tg"), nd:g("nd"), dv:g("dv"), gc:g("gc") };
       items.push(last);
     } else if(last && row.some(x=>String(x).trim())){
       /* hàng nối tiếp do bảng bị ngắt trang */
-      for(const k of ["pv","tg","nd","dv"]) if(g(k).trim()) last[k] += "\n" + g(k);
+      for(const k of ["pv","tg","nd","dv","gc"]) if(g(k).trim()) last[k] += "\n" + g(k);
     }
   }
   const out=[]; let skipped=0, prevRaw="";
@@ -676,7 +678,7 @@ function scParse({paras, tables}, fallbackYear){
     let ey = +b[3] || year;
     let e = new Date(ey, +b[2]-1, +b[1]);
     if(e < s && !b[3]) e = new Date(ey+1, +b[2]-1, +b[1]);
-    out.push({ tt:it.tt, s:toISO(s), e:toISO(e), pv:it.pv, tg:it.tg, nd:it.nd, dv:it.dv });
+    out.push({ tt:it.tt, s:toISO(s), e:toISO(e), pv:it.pv, tg:it.tg, nd:it.nd, dv:it.dv, gc:it.gc });
   }
   out.sort((x,y)=>x.tt-y.tt);
   return { title, items:out, skipped };
@@ -728,13 +730,15 @@ function renderSC(){
       const k = Math.round((d-isoToDate(it.s))/864e5)+1;
       const dateLbl = n>1 ? `${WD[isoToDate(it.s).getDay()]} ${fmtDM(it.s)} → ${WD[isoToDate(it.e).getDay()]} ${fmtDM(it.e)}` : `${WD[isoToDate(it.s).getDay()]} ${fmtDM(it.s)}`;
       const dayBadge = n>1 ? `<span class="sc-day${k===n?" last":""}">Đã làm ${k}/${n} ngày${k===n?" · ngày cuối":""}</span>` : "";
+      const ghiChu = scContent(it.gc);
       const units = scUnits(it.dv).map(u=>`<span class="tag">${esc(u)}</span>`).join("") || "–";
       return `<div class="sc-item">
         <div class="sc-top"><span class="tag">📅 ${esc(dateLbl)}</span>${dayBadge}</div>
         <div class="sc-row"><b>Phạm vi công tác:</b><div class="sc-val">${esc(tidy(it.pv)) || "–"}</div></div>
         <div class="sc-row"><b>Nội dung công việc:</b><div class="sc-val">${esc(scContent(it.nd)) || "–"}</div></div>
         <div class="sc-row"><b>Thời gian cắt điện:</b><div class="sc-val">⏱ ${esc(scTime(it.tg)) || "–"}</div></div>
-        <div class="sc-row"><b>Đơn vị liên quan:</b><div class="sc-val">${units}</div></div>
+        <div class="sc-row"><b>Đơn vị liên quan:</b><div class="sc-val">${units}</div></div>${ghiChu ? `
+        <div class="sc-row"><b>Ghi chú:</b><div class="sc-val sc-note">${esc(ghiChu)}</div></div>` : ""}
       </div>`;
     }).join("") : `<div class="empty">Không có công tác nào trong ngày này${(iso<minS||iso>maxE)?` (kế hoạch chỉ có từ ${range})`:""}.</div>`;
   }
