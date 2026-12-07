@@ -150,7 +150,6 @@
       <div class="sc-search">
         <label for="dateInput" class="sc-lbl">CHỌN NGÀY</label>
         <input type="date" id="dateInput">
-        <button class="primary" id="loadBtn">Tìm kiếm</button>
       </div>
     </div>
     <div class="kqbox c1 tbaframe">
@@ -170,7 +169,6 @@
       <div class="sc-search">
         <label for="scDate" class="sc-lbl">CHỌN NGÀY</label>
         <input type="date" id="scDate" title="Chọn ngày">
-        <button class="primary" id="scSearch" type="button">Tìm kiếm</button>
       </div>
     </div>
     <div class="block-head"><span class="desc" id="scStatus"></span></div>
@@ -377,7 +375,6 @@ function render(){
 
 $("dateInput").value = toISO(new Date());
 $("dateInput").onchange = render;
-$("loadBtn").onclick = loadFromGoogle;
 
 loadFromGoogle();
 
@@ -718,7 +715,7 @@ function renderSC(){
   let body="", count=0, head, badge="";
   if(!d){
     head = "Chọn một ngày để xem công tác";
-    body = `<div class="empty">Hãy chọn ngày ở ô “CHỌN NGÀY” rồi bấm Tìm kiếm.</div>`;
+    body = `<div class="empty">Hãy chọn ngày ở ô “CHỌN NGÀY” để xem công tác.</div>`;
   } else {
     const iso = toISO(d);
     const items = SC.items.filter(x=>x.s<=iso && iso<=x.e);
@@ -775,7 +772,6 @@ function scSelectedDate(){
 }
 $("scDate").value = toISO(new Date());
 ["change","input"].forEach(t=>$("scDate").addEventListener(t, renderSC));
-$("scSearch").addEventListener("click", renderSC);
 
 renderSC();
 loadSC();
