@@ -716,7 +716,10 @@ function renderSC(){
     body = `<div class="empty">Hãy chọn ngày ở ô “CHỌN NGÀY” để xem công tác.</div>`;
   } else {
     const iso = toISO(d);
-    const items = SC.items.filter(x=>x.s<=iso && iso<=x.e);
+    const items = SC.items.filter(x=>x.s<=iso && iso<=x.e)
+      .map((x,i)=>({x,i,k:Math.round((d-isoToDate(x.s))/864e5)+1}))
+      .sort((a,b)=>a.k-b.k || a.i-b.i)   /* mới bắt đầu lên trên, đã làm nhiều ngày xuống dưới */
+      .map(o=>o.x);
     count = items.length;
     head = `Công tác sửa chữa, bảo dưỡng ngày ${fmtDMY(d)}:`;
     badge = iso===toISO(new Date()) ? '<span class="today">HÔM NAY</span>' : "";
@@ -728,13 +731,12 @@ function renderSC(){
       const ghiChu = scContent(it.gc);
       const units = scUnits(it.dv).map(u=>`<span class="tag">${esc(u)}</span>`).join("") || "–";
       return `<div class="sc-item">
-        <div class="sc-top"><span class="tag">📅 ${esc(dateLbl)}</span></div>
+        <div class="sc-top"><span class="tag">📅 ${esc(dateLbl)}</span>${dayBadge}</div>
         <div class="sc-row"><b>Phạm vi công tác:</b><div class="sc-val">${esc(tidy(it.pv)) || "–"}</div></div>
         <div class="sc-row"><b>Nội dung công việc:</b><div class="sc-val">${esc(scContent(it.nd)) || "–"}</div></div>
         <div class="sc-row"><b>Thời gian cắt điện:</b><div class="sc-val">⏱ ${esc(scTime(it.tg)) || "–"}</div></div>
         <div class="sc-row"><b>Đơn vị liên quan:</b><div class="sc-val">${units}</div></div>${ghiChu ? `
-        <div class="sc-row"><b>Ghi chú:</b><div class="sc-val sc-note">${esc(ghiChu)}</div></div>` : ""}${dayBadge ? `
-        <div class="sc-top" style="margin:8px 0 0">${dayBadge}</div>` : ""}
+        <div class="sc-row"><b>Ghi chú:</b><div class="sc-val sc-note">${esc(ghiChu)}</div></div>` : ""}
       </div>`;
     }).join("") : `<div class="empty">Không có công tác nào trong ngày này${(iso<minS||iso>maxE)?` (kế hoạch chỉ có từ ${range})`:""}.</div>`;
   }
