@@ -728,7 +728,7 @@ function renderSC(){
       const n = Math.round((isoToDate(it.e)-isoToDate(it.s))/864e5)+1;
       const k = Math.round((d-isoToDate(it.s))/864e5)+1;
       const dateLbl = n>1 ? `${fmtDM(it.s)} → ${fmtDM(it.e)}` : fmtDM(it.s);
-      const dayBadge = (n>1 && k>=2) ? ` <span class="sc-in${k===n?" last":""}">· Đã làm ${k}/${n} ngày${k===n?" · ngày cuối":""}</span>` : "";
+      const dayBadge = n>1 ? ` <span class="sc-in${k===n?" last":""}">· Đã làm ${k}/${n} ngày${k===1?" · bắt đầu":""}${k===n?" · ngày cuối":""}</span>` : "";
       const ghiChu = scContent(it.gc);
       const units = scUnits(it.dv).map(u=>`<span class="tag">${esc(u)}</span>`).join("") || "–";
       return `<div class="sc-item">
