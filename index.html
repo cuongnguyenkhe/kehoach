@@ -749,23 +749,38 @@ function renderSC(){
 
 function scStatusOk(){ setScStatus(""); }
 
-const SC_FILE = "phuongthuc.docx";   /* cùng thư mục với index.html */
+const SC_FILE = "phuongthuc.docx";   /* file dự phòng, cùng thư mục với index.html */
+const SC_GDOC_ID = "14ShtpJA1QJXZlq49R1E-snf5UsQ4lsZ2l1tuzQmDeCc";   /* Google Docs: kế hoạch sửa chữa, bảo dưỡng */
+const SC_GDOC_URL = `https://docs.google.com/document/d/${SC_GDOC_ID}/export?format=docx`;
+async function fetchDocx(url){
+  const res = await fetch(url, { cache:"no-store" });
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  const buf = await res.arrayBuffer();
+  const u = new Uint8Array(buf);
+  if(!(u[0]===0x50 && u[1]===0x4b)) throw new Error("không phải file Word (có thể file chưa chia sẻ công khai)");
+  return buf;
+}
 async function loadSC(){
-  setScStatus("Đang tải "+SC_FILE+"…");
-  try{
-    const res = await fetch(SC_FILE, { cache:"no-store" });
-    if(!res.ok) throw new Error("không tìm thấy file "+SC_FILE+" cùng thư mục (HTTP "+res.status+")");
-    const xml = await readDocxXml(await res.arrayBuffer());
-    const r = scParse(docxToRows(xml), new Date().getFullYear());
-    if(!r.items.length) throw new Error("không thấy bảng kế hoạch (cần các cột: Ngày, TT, Phạm vi công tác, Thời gian cắt điện, Đơn vị liên quan)");
-    SC = { title:r.title, file:SC_FILE, items:r.items };
-    renderSC(); scStatusOk();
-    if(r.skipped) setScStatus(`Bỏ qua ${r.skipped} dòng không có ngày`);
-  }catch(err){
-    SC = { title:"", file:"", items:[] }; renderSC();
-    const local = location.protocol==="file:";
-    setScStatus("Không đọc được "+SC_FILE+": "+err.message + (local ? "\nTrình duyệt chặn trang đọc file cục bộ khi mở bằng đúng đường dẫn file:// (bấm đúp). Hãy mở trang qua máy chủ web (http://…) đặt cùng thư mục với file "+SC_FILE+"." : ""), true);
+  setScStatus("Đang tải kế hoạch từ Google Docs…");
+  const sources = [
+    ["Google Docs", SC_GDOC_URL],
+    [SC_FILE, SC_FILE]
+  ];
+  const errs = [];
+  for(const [name, url] of sources){
+    try{
+      const xml = await readDocxXml(await fetchDocx(url));
+      const r = scParse(docxToRows(xml), new Date().getFullYear());
+      if(!r.items.length) throw new Error("không thấy bảng kế hoạch (cần các cột: Ngày, TT, Phạm vi công tác, Thời gian cắt điện, Đơn vị liên quan)");
+      SC = { title:r.title, file:name, items:r.items };
+      renderSC(); scStatusOk();
+      if(r.skipped) setScStatus(`Bỏ qua ${r.skipped} dòng không có ngày`);
+      else if(name!=="Google Docs") setScStatus("Không đọc được Google Docs, đang dùng file "+SC_FILE+" (dự phòng)");
+      return;
+    }catch(err){ errs.push(name+": "+err.message); }
   }
+  SC = { title:"", file:"", items:[] }; renderSC();
+  setScStatus("Không đọc được kế hoạch.\n"+errs.join("\n")+"\nKiểm tra file Google Docs đã chia sẻ \"Bất kỳ ai có đường liên kết\" chưa. Nếu trình duyệt chặn (CORS), cần tải qua máy chủ localhost.", true);
 }
 function scSelectedDate(){
   const v = $("scDate").value; if(!v) return null;
