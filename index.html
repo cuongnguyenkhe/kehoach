@@ -753,7 +753,7 @@ const SC_FILE = "phuongthuc.docx";   /* file dự phòng, cùng thư mục với
 const SC_GDOC_ID = "14ShtpJA1QJXZlq49R1E-snf5UsQ4lsZ2l1tuzQmDeCc";   /* Google Docs: kế hoạch sửa chữa, bảo dưỡng */
 const SC_GDOC_URL = `https://docs.google.com/document/d/${SC_GDOC_ID}/export?format=docx`;
 async function fetchDocx(url){
-  const res = await fetch(url, { cache:"no-store" });
+  const res = await fetch(url + (url.includes("?") ? "&" : "?") + "_=" + Date.now(), { cache:"no-store" });
   if(!res.ok) throw new Error("HTTP "+res.status);
   const buf = await res.arrayBuffer();
   const u = new Uint8Array(buf);
@@ -775,7 +775,8 @@ async function loadSC(){
       SC = { title:r.title, file:name, items:r.items };
       renderSC(); scStatusOk();
       if(r.skipped) setScStatus(`Bỏ qua ${r.skipped} dòng không có ngày`);
-      else if(name!=="Google Docs") setScStatus("Không đọc được Google Docs, đang dùng file "+SC_FILE+" (dự phòng)");
+      else if(name!=="Google Docs") setScStatus("⚠ KHÔNG đọc được Google Docs nên đang hiện dữ liệu CŨ từ file "+SC_FILE+". Lý do: "+errs.join("; "), true);
+      else setScStatus("");
       return;
     }catch(err){ errs.push(name+": "+err.message); }
   }
